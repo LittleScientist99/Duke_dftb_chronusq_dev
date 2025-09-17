@@ -242,6 +242,7 @@ namespace ChronusQ {
   SCFControls CQSCFOptions(std::ostream&, CQInputFile&, EMPerturbation &);
 
   void HandleOrbitalSwaps(std::ostream&, CQInputFile&, SingleSlaterBase&);
+  void HandleOrbitalPerturb(std::ostream&, CQInputFile&, SingleSlaterBase&);
 
   void CQSCF_VALID(std::ostream&, CQInputFile &);
 

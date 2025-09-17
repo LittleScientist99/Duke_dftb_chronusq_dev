@@ -62,23 +62,65 @@ namespace ChronusQ {
         cqmatrix::Matrix<MatsT> DA(NB);
 
         //this->mo[0].output(std::cout, "mo1", true);
-
+        bool non_unit_occ = (this->moOccPerturb[0].size() != 0);
+            std::cout << "SHIV pertocc" << non_unit_occ << std::endl;
+        size_t nOrbExtent = non_unit_occ ? NB : this->nOA;
+        MatsT* scaled_MOs  = CQMemManager::get().malloc<MatsT>(NB*NB);
+        std::copy_n(this->mo[0].pointer(),NB*NB,scaled_MOs);
+        if (non_unit_occ){
+          MatsT* occMat  = CQMemManager::get().malloc<MatsT>(NB*NB);
+          std::fill_n(occMat, NB*NB, MatsT(0.));
+          for (auto i = 0; i < this->nOA; i++){
+            occMat[NB*i + i] = 1.0;
+          }
+          for (const auto& [orbIdx, pertAmt] : this->moOccPerturb[0])
+          {
+            std::cout << "SHIV " << pertAmt << std::endl;
+            occMat[NB*(orbIdx-1) + (orbIdx-1)] += pertAmt;
+          }
+          // scaled_MOs = CA * occMat
+          blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::NoTrans, NB, NB, nOrbExtent, MatsT(1.), this->mo[0].pointer(), NB,
+              occMat, NB, MatsT(0.), scaled_MOs, NB);
+          CQMemManager::get().free(occMat);
+        }
         // DA = CA * CA**H
-        blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, this->nOA, MatsT(1.), this->mo[0].pointer(), NB,
+        blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, nOrbExtent, MatsT(1.), scaled_MOs, NB,
             this->mo[0].pointer(), NB, MatsT(0.), DA.pointer(), NB);
 
+        CQMemManager::get().free(scaled_MOs);
         if(iCS) {
 
           // DS = 2 * DA
           *this->onePDM = cqmatrix::PauliSpinorMatrices<MatsT>::spinBlockScatterBuild(DA);
 
         } else {
-
+          bool non_unit_occ = (this->moOccPerturb[1].size() != 0);
+            std::cout << "SHIV pertocc" << non_unit_occ << std::endl;
+          size_t nOrbExtent = non_unit_occ ? NB : this->nOB;
+          MatsT* scaled_MOs  = CQMemManager::get().malloc<MatsT>(NB*NB);
+          std::copy_n(this->mo[1].pointer(),NB*NB,scaled_MOs);
+          if (non_unit_occ){
+            MatsT* occMat  = CQMemManager::get().malloc<MatsT>(NB*NB);
+            std::fill_n(occMat, NB*NB, MatsT(0.));
+            for (auto i = 0; i < this->nOB; i++){
+              occMat[NB*i + i] = 1.0;
+            }
+            for (const auto& [orbIdx, pertAmt] : this->moOccPerturb[1])
+            {
+            std::cout << "SHIV " << pertAmt << std::endl;
+              occMat[NB*(orbIdx-1) + (orbIdx-1)] += pertAmt;
+            }
+            // scaled_MOs = CB * occMat
+            blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::NoTrans, NB, NB, nOrbExtent, MatsT(1.), this->mo[1].pointer(), NB,
+                occMat, NB, MatsT(0.), scaled_MOs, NB);
+            CQMemManager::get().free(occMat);
+          }
           cqmatrix::Matrix<MatsT> DB(NB);
 
           // DB = CB * CB**H
-          blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, this->nOB, MatsT(1.), this->mo[1].pointer(), NB,
+          blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, nOrbExtent, MatsT(1.), scaled_MOs, NB,
               this->mo[1].pointer(), NB, MatsT(0.), DB.pointer(), NB);
+          CQMemManager::get().free(scaled_MOs);
 
           // DS = DA + DB
           // DZ = DA - DB
@@ -91,8 +133,30 @@ namespace ChronusQ {
         cqmatrix::Matrix<MatsT> spinBlockForm(NB);
 
         if( nC == 2 ) {
-          blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, this->nO, MatsT(1.), this->mo[0].pointer(), NB,
+          bool non_unit_occ = (this->moOccPerturb[0].size() != 0);
+            std::cout << "SHIV pertocc" << non_unit_occ << "  " << this->moOccPerturb[0].size() << std::endl;
+          size_t nOrbExtent = non_unit_occ ? NB : this->nO;
+          MatsT* scaled_MOs  = CQMemManager::get().malloc<MatsT>(NB*NB);
+          std::copy_n(this->mo[0].pointer(),NB*NB,scaled_MOs);
+          if (non_unit_occ){
+            MatsT* occMat  = CQMemManager::get().malloc<MatsT>(NB*NB);
+            std::fill_n(occMat, NB*NB, MatsT(0.));
+            for (auto i = 0; i < this->nO; i++){
+              occMat[NB*i + i] = 1.0;
+            }
+            for (const auto& [orbIdx, pertAmt] : this->moOccPerturb[0])
+            {
+            std::cout << "SHIV " << pertAmt << std::endl;
+              occMat[NB*(orbIdx-1) + (orbIdx-1)] += pertAmt;
+            }
+            // scaled_MOs = C * occMat
+            blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::NoTrans, NB, NB, nOrbExtent, MatsT(1.), this->mo[0].pointer(), NB,
+                occMat, NB, MatsT(0.), scaled_MOs, NB);
+            CQMemManager::get().free(occMat);
+          }
+          blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, nOrbExtent, MatsT(1.), scaled_MOs, NB,
               this->mo[0].pointer(), NB, MatsT(0.), spinBlockForm.pointer(), NB);
+          CQMemManager::get().free(scaled_MOs);
         } else if( nC == 4 ) {
           blas::gemm(blas::Layout::ColMajor,blas::Op::NoTrans, blas::Op::ConjTrans, NB, NB, this->nO, MatsT(1.), this->mo[0].pointer()+(2*(NB/nC))*NB, NB,
               this->mo[0].pointer()+(2*(NB/nC))*NB, NB, MatsT(0.), spinBlockForm.pointer(), NB);

@@ -38,6 +38,7 @@ namespace ChronusQ {
       "INCFOCK",
       "NINCFOCK",
       "GUESS",
+      "PERTURBGUESSOCC",
       "ALG",
       "EXTRAP",
       "DIIS",
@@ -160,6 +161,44 @@ namespace ChronusQ {
 
   }
 
+  void HandleOrbitalPerturb(std::ostream &out, CQInputFile &input,
+    SingleSlaterBase &ss) {
+
+    std::string perturbMOStrings;
+    OPTOPT( perturbMOStrings = input.getData<std::string>("SCF.PERTURBGUESSOCC"));
+     std::cout << " PARSING guess occ " <<std::endl;
+    if ( not perturbMOStrings.empty() ) {
+      if (ss.nC == 4)
+        CErr("Four component occ perturbing not supported.");
+      std::cout << "  * Manually perturbing MOs Detected: " << std::endl;
+
+      if( ss.scfControls.guess != READMO and ss.scfControls.guess != FCHKMO )
+        CErr("MO perturbing only for user-specified guess MOs");
+
+      std::vector<std::string> moTokens;
+      std::istringstream moStream(perturbMOStrings);
+
+      for( std::string line; std::getline(moStream, line); ) {
+        split(moTokens, line, " \t,");
+
+        if( moTokens.size() == 0 ) continue;
+        else if( moTokens.size() != 2 and moTokens.size() != 3 ) CErr("Need 2 or 3 entries in single line for occupation perturbing");
+
+        // Parse spin if present
+        std::string spinDir("A");
+        if( moTokens.size() == 3 ) spinDir=moTokens[2];
+        trim(spinDir);
+
+        // mo[1] only present for unrestricted calcs
+        if( spinDir == "B" and not (ss.nC == 1 and not ss.iCS) ) CErr("Occupation perturbing of beta MOs is only valid for open-shell 1c");
+
+     std::cout << " PARSING guess occ   " << std::stoul(moTokens[0]) << "   " << std::stod(moTokens[1]) << std::endl;
+        ss.moOccPerturb[SpinMap[spinDir]].emplace_back(std::stoul(moTokens[0]), std::stod(moTokens[1]));
+      }
+
+    }
+
+  }
   SCFControls CQSCFOptions(std::ostream &out, CQInputFile &input, EMPerturbation &pert) {
 
     SCFControls scfControls;

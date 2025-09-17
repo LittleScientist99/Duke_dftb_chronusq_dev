@@ -1333,6 +1333,11 @@ namespace ChronusQ {
       }
 
     }
+    
+    std::vector<std::vector<double>> mo_occs;
+    mo_occs.resize(2, {});
+    
+    
 
     // Form density from MOs
     formDensity();

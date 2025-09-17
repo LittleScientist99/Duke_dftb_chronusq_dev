@@ -145,6 +145,7 @@ namespace ChronusQ {
 
     size_t NB = this->basisSet().nBasis;
     moPairs.resize(2, {});
+    moOccPerturb.resize(2,{});
     
     if( nC != 4 ) {
       SPIN_OPERATOR_ALLOC(NB,fockMatrix);

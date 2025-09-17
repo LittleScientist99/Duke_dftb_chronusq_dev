@@ -111,6 +111,7 @@ namespace ChronusQ {
 
     // Pair function for SingleSlater MO swap
     std::vector<std::vector<std::pair<size_t, size_t>>> moPairs;
+    std::vector<std::vector<std::pair<size_t, double>>> moOccPerturb;
 
     // Constructors (all defaulted)
     SingleSlaterBase(const SingleSlaterBase &) = default;
